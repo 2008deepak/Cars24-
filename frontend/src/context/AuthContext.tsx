@@ -59,9 +59,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await authAPI.login({ email, password });
-    localStorage.setItem("token", res.data.token);
-    setToken(res.data.token);
-    setUser(res.data.user);
+    const token = res.data.Token || res.data.token;
+    const user = res.data.User || res.data.user;
+    localStorage.setItem("token", token);
+    setToken(token);
+    setUser(user);
     return res.data;
   }, []);
 
@@ -80,9 +82,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         phone,
         referralCode,
       });
-      localStorage.setItem("token", res.data.token);
-      setToken(res.data.token);
-      setUser(res.data.user);
+      const token = res.data.Token || res.data.token;
+      const user = res.data.User || res.data.user;
+      localStorage.setItem("token", token);
+      setToken(token);
+      setUser(user);
       return res.data;
     },
     []

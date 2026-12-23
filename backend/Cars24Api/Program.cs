@@ -17,6 +17,10 @@ builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<WalletService>();
 builder.Services.AddScoped<ReferralService>();
 builder.Services.AddScoped<WishlistService>();
+builder.Services.AddScoped<CarCheckService>();
+builder.Services.AddScoped<ChallanService>();
+builder.Services.AddScoped<MaintenanceService>();
+builder.Services.AddScoped<LoanService>();
 
 // Add Controllers
 builder.Services.AddControllers();

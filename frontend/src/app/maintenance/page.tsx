@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +27,7 @@ import {
   Cog,
   CircleAlert,
 } from "lucide-react";
+import { maintenanceAPI } from "@/lib/api/client";
 
 interface MaintenanceResult {
   monthlyCost: number;
@@ -52,20 +53,20 @@ interface BreakdownItem {
 
 const brandData: Record<
   string,
-  { baseCost: number; reliabilityFactor: number; models: string[] }
+  { models: string[] }
 > = {
-  "Maruti Suzuki": { baseCost: 2800, reliabilityFactor: 0.85, models: ["Alto", "WagonR", "Swift", "Baleno", "Brezza", "Ertiga"] },
-  Hyundai: { baseCost: 3200, reliabilityFactor: 0.9, models: ["i10", "i20", "Venue", "Creta", "Verna", "Tucson"] },
-  Honda: { baseCost: 3500, reliabilityFactor: 0.88, models: ["Amaze", "City", "Elevate", "WR-V"] },
-  Toyota: { baseCost: 3800, reliabilityFactor: 0.82, models: ["Glanza", "Urban Cruiser", "Innova", "Fortuner", "Camry"] },
-  Tata: { baseCost: 2600, reliabilityFactor: 0.92, models: ["Tiago", "Tigor", "Nexon", "Harrier", "Safari"] },
-  Mahindra: { baseCost: 3400, reliabilityFactor: 0.87, models: ["KUV", "XUV300", "XUV700", "Thar", "Scorpio", "XUV400"] },
-  Kia: { baseCost: 3100, reliabilityFactor: 0.89, models: ["Sonet", "Seltos", "Carens", "EV6"] },
-  Volkswagen: { baseCost: 4200, reliabilityFactor: 0.84, models: ["Polo", "Vento", "Taigun", "Tiguan"] },
-  Skoda: { baseCost: 4000, reliabilityFactor: 0.86, models: ["Kushaq", "Slavia", "Kodiaq", "Superb"] },
-  Renault: { baseCost: 2900, reliabilityFactor: 0.91, models: ["Kwid", "Triber", "Kiger"] },
-  Nissan: { baseCost: 3300, reliabilityFactor: 0.9, models: ["Magnite", "Kicks"] },
-  MG: { baseCost: 4500, reliabilityFactor: 0.83, models: ["Hector", "Astor", "Gloster", "ZS EV"] },
+  "Maruti Suzuki": { models: ["Alto", "WagonR", "Swift", "Baleno", "Brezza", "Ertiga"] },
+  Hyundai: { models: ["i10", "i20", "Venue", "Creta", "Verna", "Tucson"] },
+  Honda: { models: ["Amaze", "City", "Elevate", "WR-V"] },
+  Toyota: { models: ["Glanza", "Urban Cruiser", "Innova", "Fortuner", "Camry"] },
+  Tata: { models: ["Tiago", "Tigor", "Nexon", "Harrier", "Safari"] },
+  Mahindra: { models: ["KUV", "XUV300", "XUV700", "Thar", "Scorpio", "XUV400"] },
+  Kia: { models: ["Sonet", "Seltos", "Carens", "EV6"] },
+  Volkswagen: { models: ["Polo", "Vento", "Taigun", "Tiguan"] },
+  Skoda: { models: ["Kushaq", "Slavia", "Kodiaq", "Superb"] },
+  Renault: { models: ["Kwid", "Triber", "Kiger"] },
+  Nissan: { models: ["Magnite", "Kicks"] },
+  MG: { models: ["Hector", "Astor", "Gloster", "ZS EV"] },
 };
 
 export default function MaintenancePage() {
@@ -74,156 +75,31 @@ export default function MaintenancePage() {
   const [carAge, setCarAge] = useState(3);
   const [kilometers, setKilometers] = useState(30000);
   const [showResults, setShowResults] = useState(false);
+  const [result, setResult] = useState<MaintenanceResult | null>(null);
+  const [calculating, setCalculating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const result = useMemo<MaintenanceResult | null>(() => {
-    if (!brand) return null;
+  const handleCalculate = useCallback(async () => {
+    if (!brand) return;
+    setCalculating(true);
+    setError(null);
+    setShowResults(true);
 
-    const brandInfo = brandData[brand];
-    if (!brandInfo) return null;
-
-    // Base monthly cost calculation
-    const ageMultiplier = 1 + (carAge - 1) * 0.15;
-    const kmMultiplier = 1 + kilometers / 100000;
-    const conditionMultiplier = carAge > 5 && kilometers > 60000 ? 1.4 : 1;
-
-    const monthlyCost = Math.round(
-      brandInfo.baseCost *
-        brandInfo.reliabilityFactor *
-        ageMultiplier *
-        kmMultiplier *
-        conditionMultiplier
-    );
-
-    const yearlyCost = monthlyCost * 12;
-
-    // Risk level
-    let riskLevel: "low" | "medium" | "high";
-    if (carAge <= 3 && kilometers <= 30000) {
-      riskLevel = "low";
-    } else if (carAge <= 5 && kilometers <= 60000) {
-      riskLevel = "medium";
-    } else {
-      riskLevel = "high";
+    try {
+      const res = await maintenanceAPI.calculate({
+        brand,
+        model,
+        carAge,
+        kilometers,
+      });
+      setResult(res.data);
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Failed to calculate maintenance estimate.");
+      setResult(null);
+    } finally {
+      setCalculating(false);
     }
-
-    // Generate alerts
-    const alerts: Alert[] = [];
-
-    // Next service alert
-    const nextServiceKm = Math.ceil(kilometers / 10000) * 10000 + 10000;
-    const kmToService = nextServiceKm - kilometers;
-    if (kmToService <= 2000) {
-      alerts.push({
-        icon: Calendar,
-        title: `Next major service due in ${kmToService.toLocaleString()} km`,
-        description: "Schedule your service appointment soon to avoid potential issues.",
-        urgency: "warning",
-      });
-    } else {
-      alerts.push({
-        icon: Calendar,
-        title: `Next service in ${kmToService.toLocaleString()} km`,
-        description: `Expected around ${nextServiceKm.toLocaleString()} km odometer reading.`,
-        urgency: "info",
-      });
-    }
-
-    // Brake pads
-    const brakeLife = Math.max(0, 60000 - kilometers);
-    if (brakeLife <= 5000) {
-      alerts.push({
-        icon: AlertTriangle,
-        title: "Brake pads likely to need replacement soon",
-        description: `Based on ${kilometers.toLocaleString()} km driven. Front brakes wear faster in city driving.`,
-        urgency: "critical",
-      });
-    } else if (brakeLife <= 15000) {
-      alerts.push({
-        icon: CircleAlert,
-        title: "Brake pad replacement due in ~" + Math.round(brakeLife / 1000) + "k km",
-        description: "Start budgeting for brake maintenance.",
-        urgency: "warning",
-      });
-    }
-
-    // Tire replacement
-    const tireLife = Math.max(0, 50000 - kilometers);
-    if (tireLife <= 5000) {
-      alerts.push({
-        icon: CircleDollarSign,
-        title: "Tire replacement expected in the near future",
-        description: "Tires typically last 40,000-50,000 km. Budget ₹12,000-₹24,000 for a set.",
-        urgency: "critical",
-      });
-    } else if (tireLife <= 10000) {
-      alerts.push({
-        icon: CircleAlert,
-        title: "Tire replacement due in ~" + Math.round(tireLife / 1000) + "k km",
-        description: "Start comparing tire options and prices.",
-        urgency: "warning",
-      });
-    }
-
-    // Battery
-    if (carAge >= 3) {
-      const batteryLife = Math.max(0, 5 - carAge);
-      if (batteryLife <= 1) {
-        alerts.push({
-          icon: XCircle,
-          title: "Battery replacement may be needed",
-          description: `Car battery typically lasts 3-5 years. Your car is ${carAge} years old.`,
-          urgency: carAge >= 4 ? "critical" : "warning",
-        });
-      }
-    }
-
-    // Oil change
-    alerts.push({
-      icon: Wrench,
-      title: "Regular oil change every 5,000-10,000 km",
-      description: `Current estimate: ₹800-₹1,500 per service depending on oil type.`,
-      urgency: "info",
-    });
-
-    // Suspension
-    if (kilometers > 50000) {
-      alerts.push({
-        icon: Cog,
-        title: "Suspension check recommended",
-        description: "After 50,000 km, suspension components may need inspection.",
-        urgency: kilometers > 80000 ? "warning" : "info",
-      });
-    }
-
-    // Age-based alerts
-    if (carAge >= 5) {
-      alerts.push({
-        icon: Shield,
-        title: "Extended warranty recommended",
-        description: "Older cars benefit from extended warranty coverage for major repairs.",
-        urgency: "info",
-      });
-    }
-
-    // Breakdown items
-    const breakdown: BreakdownItem[] = [
-      { name: "Routine Service (Oil, Filters)", cost: Math.round(monthlyCost * 0.3), frequency: "Every 10,000 km" },
-      { name: "Brake Maintenance", cost: Math.round(monthlyCost * 0.15), frequency: "Every 30,000-40,000 km" },
-      { name: "Tire Maintenance", cost: Math.round(monthlyCost * 0.2), frequency: "Every 40,000-50,000 km" },
-      { name: "Battery & Electrical", cost: Math.round(monthlyCost * 0.1), frequency: "Every 3-5 years" },
-      { name: "Suspension & Alignment", cost: Math.round(monthlyCost * 0.15), frequency: "Every 20,000-30,000 km" },
-      { name: "Miscellaneous Repairs", cost: Math.round(monthlyCost * 0.1), frequency: "As needed" },
-    ];
-
-    const summary =
-      riskLevel === "low"
-        ? "This car is in excellent condition with minimal maintenance expected."
-        : riskLevel === "medium"
-        ? "This car is in good condition but will need regular maintenance attention."
-        : "This car is in the high-maintenance zone. Factor in higher upkeep costs.";
-
-    return { monthlyCost, yearlyCost, riskLevel, alerts, breakdown, summary };
-  }, [brand, carAge, kilometers]);
+  }, [brand, model, carAge, kilometers]);
 
   const handleReset = () => {
     setBrand("");
@@ -231,10 +107,30 @@ export default function MaintenancePage() {
     setCarAge(3);
     setKilometers(30000);
     setShowResults(false);
+    setResult(null);
+    setError(null);
+  };
+
+  const urgencyIcon = (urgency: string) => {
+    switch (urgency) {
+      case "critical": return <XCircle className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />;
+      case "warning": return <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />;
+      default: return <Clock className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />;
+    }
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {error && (
+        <div className="container mx-auto px-4 py-4">
+          <Card className="border-red-200 bg-red-50">
+            <CardContent className="p-4 flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />
+              <p className="text-sm text-red-800">{error}</p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
       {/* Hero */}
       <section className="bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-white py-16">
         <div className="container mx-auto px-4 text-center">
@@ -270,7 +166,9 @@ export default function MaintenancePage() {
                       if (v) {
                         setBrand(v);
                         setModel("");
-                        setShowResults(true);
+                        setShowResults(false);
+                        setResult(null);
+                        setError(null);
                       }
                     }}
                   >
@@ -321,7 +219,8 @@ export default function MaintenancePage() {
                     value={carAge}
                     onChange={(e) => {
                       setCarAge(parseInt(e.target.value));
-                      setShowResults(true);
+                      setShowResults(false);
+                      setResult(null);
                     }}
                     className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
                   />
@@ -347,7 +246,8 @@ export default function MaintenancePage() {
                     value={kilometers}
                     onChange={(e) => {
                       setKilometers(parseInt(e.target.value));
-                      setShowResults(true);
+                      setShowResults(false);
+                      setResult(null);
                     }}
                     className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
                   />
@@ -366,13 +266,20 @@ export default function MaintenancePage() {
                 >
                   Reset
                 </Button>
+                <Button
+                  onClick={handleCalculate}
+                  className="w-full bg-blue-600 hover:bg-blue-700"
+                  disabled={calculating || !brand}
+                >
+                  {calculating ? "Calculating..." : "Calculate Estimate"}
+                </Button>
               </CardContent>
             </Card>
           </div>
 
           {/* Results */}
           <div className="lg:col-span-3">
-            {!showResults || !result ? (
+            {!showResults || (!result && !error) ? (
               <Card className="h-full flex items-center justify-center py-20">
                 <div className="text-center text-muted-foreground">
                   <Wrench className="h-16 w-16 mx-auto mb-4 opacity-30" />
@@ -396,38 +303,38 @@ export default function MaintenancePage() {
                           Estimated Monthly Maintenance
                         </p>
                         <p className="text-4xl font-extrabold text-gray-900">
-                          ₹{result.monthlyCost.toLocaleString("en-IN")}
+                          ₹{result?.monthlyCost?.toLocaleString("en-In") || "--"}
                           <span className="text-base font-normal text-muted-foreground ml-2">
                             /month
                           </span>
                         </p>
                         <p className="text-sm text-muted-foreground mt-1">
-                          ₹{result.yearlyCost.toLocaleString("en-IN")} per year
+                          ₹{result?.yearlyCost?.toLocaleString("en-IN") || "--"} per year
                           estimate
                         </p>
                       </div>
                       <div className="flex flex-col items-end gap-2">
                         <Badge
                           className={`text-base px-4 py-1.5 ${
-                            result.riskLevel === "low"
+                            result?.riskLevel === "low"
                               ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100"
-                              : result.riskLevel === "medium"
+                              : result?.riskLevel === "medium"
                               ? "bg-amber-100 text-amber-700 hover:bg-amber-100"
                               : "bg-red-100 text-red-700 hover:bg-red-100"
                           }`}
                         >
-                          {result.riskLevel === "low" && (
+                          {result?.riskLevel === "low" && (
                             <CheckCircle className="h-4 w-4 mr-1" />
                           )}
-                          {result.riskLevel === "medium" && (
+                          {result?.riskLevel === "medium" && (
                             <AlertTriangle className="h-4 w-4 mr-1" />
                           )}
-                          {result.riskLevel === "high" && (
+                          {result?.riskLevel === "high" && (
                             <XCircle className="h-4 w-4 mr-1" />
                           )}
-                          {result.riskLevel === "low"
+                          {result?.riskLevel === "low"
                             ? "Low Maintenance Expected"
-                            : result.riskLevel === "medium"
+                            : result?.riskLevel === "medium"
                             ? "Moderate Maintenance Expected"
                             : "High Maintenance Expected"}
                         </Badge>
@@ -440,7 +347,7 @@ export default function MaintenancePage() {
                       </div>
                     </div>
                     <div className="p-3 bg-gray-50 rounded-lg">
-                      <p className="text-sm text-gray-600">{result.summary}</p>
+                      <p className="text-sm text-gray-600">{result?.summary || ""}</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -455,7 +362,7 @@ export default function MaintenancePage() {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
-                      {result.alerts.map((alert, i) => (
+                      {result?.alerts.map((alert, i) => (
                         <div
                           key={i}
                           className={`flex items-start gap-3 p-3 rounded-lg border ${
@@ -466,15 +373,7 @@ export default function MaintenancePage() {
                               : "bg-blue-50 border-blue-200"
                           }`}
                         >
-                          <alert.icon
-                            className={`h-5 w-5 mt-0.5 shrink-0 ${
-                              alert.urgency === "critical"
-                                ? "text-red-500"
-                                : alert.urgency === "warning"
-                                ? "text-amber-500"
-                                : "text-blue-500"
-                            }`}
-                          />
+                          {urgencyIcon(alert.urgency)}
                           <div>
                             <p className="font-medium text-sm">{alert.title}</p>
                             <p className="text-xs text-muted-foreground">
@@ -497,7 +396,7 @@ export default function MaintenancePage() {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
-                      {result.breakdown.map((item, i) => (
+                      {result?.breakdown.map((item, i) => (
                         <div key={i}>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-sm font-medium">
@@ -511,7 +410,7 @@ export default function MaintenancePage() {
                             <div
                               className="bg-blue-500 h-2 rounded-full transition-all"
                               style={{
-                                width: `${Math.min(100, (item.cost / result.monthlyCost) * 100 * 2)}%`,
+                                width: `${Math.min(100, (item.cost / (result?.monthlyCost || 1)) * 100 * 2)}%`,
                               }}
                             />
                           </div>
@@ -520,15 +419,15 @@ export default function MaintenancePage() {
                           </p>
                         </div>
                       ))}
-                    </div>
 
-                    <Separator className="my-4" />
+                      <Separator className="my-4" />
 
-                    <div className="flex justify-between items-center">
-                      <span className="font-bold">Total Monthly Estimate</span>
-                      <span className="text-xl font-extrabold text-blue-600">
-                        ₹{result.monthlyCost.toLocaleString("en-IN")}
-                      </span>
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold">Total Monthly Estimate</span>
+                        <span className="text-xl font-extrabold text-blue-600">
+                          ₹{result?.monthlyCost?.toLocaleString("en-IN") || "--"}
+                        </span>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -542,7 +441,7 @@ export default function MaintenancePage() {
                     <ul className="text-sm text-blue-800 space-y-1.5">
                       <li>• Get regular servicing from authorized centers to maintain warranty</li>
                       <li>• Compare prices for tires and batteries across brands</li>
-                      <li>• Keep emergency fund of ₹{Math.round(result.monthlyCost * 3).toLocaleString("en-IN")} for unexpected repairs</li>
+                      <li>• Keep emergency fund of ₹{Math.round(((result?.monthlyCost || 0) * 3)).toLocaleString("en-IN")} for unexpected repairs</li>
                       <li>• Consider annual maintenance contracts for predictable costs</li>
                     </ul>
                   </CardContent>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,7 +22,9 @@ import {
   Shield,
   Calculator,
   TrendingDown,
+  AlertTriangle,
 } from "lucide-react";
+import { loanAPI } from "@/lib/api/client";
 
 export default function LoansPage() {
   const [carPrice, setCarPrice] = useState("");
@@ -32,22 +34,39 @@ export default function LoansPage() {
   const [emi, setEmi] = useState<number | null>(null);
   const [totalAmount, setTotalAmount] = useState<number | null>(null);
   const [totalInterest, setTotalInterest] = useState<number | null>(null);
+  const [principal, setPrincipal] = useState<number | null>(null);
+  const [calculating, setCalculating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const calculateEMI = () => {
-    const principal = parseFloat(carPrice) - parseFloat(downPayment || "0");
-    const rate = parseFloat(interestRate) / 100 / 12;
-    const months = parseInt(loanTenure) * 12;
+  const calculateEMI = useCallback(async () => {
+    const cp = parseFloat(carPrice);
+    const dp = parseFloat(downPayment || "0");
+    const tenure = parseInt(loanTenure);
+    const rate = parseFloat(interestRate);
 
-    if (principal <= 0 || rate <= 0 || months <= 0) return;
+    if (!cp || cp <= 0 || !tenure || tenure <= 0 || !rate || rate <= 0) return;
 
-    const emiValue =
-      (principal * rate * Math.pow(1 + rate, months)) /
-      (Math.pow(1 + rate, months) - 1);
+    setCalculating(true);
+    setError(null);
 
-    setEmi(Math.round(emiValue));
-    setTotalAmount(Math.round(emiValue * months));
-    setTotalInterest(Math.round(emiValue * months - principal));
-  };
+    try {
+      const res = await loanAPI.calculate({
+        carPrice: cp,
+        downPayment: dp,
+        loanTenureYears: tenure,
+        interestRate: rate,
+      });
+      const data = res.data;
+      setEmi(data.Emi);
+      setTotalAmount(data.TotalAmount);
+      setTotalInterest(data.TotalInterest);
+      setPrincipal(data.Principal);
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Failed to calculate EMI. Please try again.");
+    } finally {
+      setCalculating(false);
+    }
+  }, [carPrice, downPayment, loanTenure, interestRate]);
 
   const loanBenefits = [
     {
@@ -83,6 +102,16 @@ export default function LoansPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {error && (
+        <div className="container mx-auto px-4 py-4">
+          <Card className="border-red-200 bg-red-50">
+            <CardContent className="p-4 flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />
+              <p className="text-sm text-red-800">{error}</p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
       {/* Hero */}
       <section className="bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-white py-16">
         <div className="container mx-auto px-4 text-center">
@@ -164,8 +193,9 @@ export default function LoansPage() {
                   onClick={calculateEMI}
                   className="w-full bg-blue-600 hover:bg-blue-700"
                   size="lg"
+                  disabled={calculating}
                 >
-                  Calculate EMI
+                  {calculating ? "Calculating..." : "Calculate EMI"}
                 </Button>
 
                 {emi && (
@@ -196,6 +226,14 @@ export default function LoansPage() {
                           ₹{totalInterest?.toLocaleString("en-IN")}
                         </p>
                       </div>
+                    </div>
+                    <div className="mt-4 p-4 bg-gray-50 rounded-xl">
+                      <p className="text-sm text-muted-foreground mb-1">
+                        Loan Principal
+                      </p>
+                      <p className="text-sm font-medium">
+                        ₹{principal?.toLocaleString("en-IN")}
+                      </p>
                     </div>
                   </>
                 )}

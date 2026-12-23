@@ -22,6 +22,7 @@ import {
   Users,
   History,
 } from "lucide-react";
+import { carCheckAPI } from "@/lib/api/client";
 
 interface CarCheckResult {
   registrationNumber: string;
@@ -43,42 +44,29 @@ interface CarCheckResult {
   color: string;
   engineNumber: string;
   chassisNumber: string;
+  checkedAt: string;
 }
 
 export default function CarCheckPage() {
   const [vehicleNumber, setVehicleNumber] = useState("");
   const [searching, setSearching] = useState(false);
   const [result, setResult] = useState<CarCheckResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSearch = async () => {
     if (!vehicleNumber.trim()) return;
     setSearching(true);
     setResult(null);
+    setError(null);
 
-    await new Promise((r) => setTimeout(r, 2000));
-
-    setResult({
-      registrationNumber: vehicleNumber.toUpperCase(),
-      make: "Maruti Suzuki",
-      model: "Baleno Alpha",
-      year: 2022,
-      fuelType: "Petrol",
-      registrationDate: "2022-04-15",
-      registrationAuthority: "RTO Mumbai Central",
-      insuranceValid: true,
-      insuranceUpto: "2025-04-14",
-      pucValid: true,
-      pucUpto: "2025-01-20",
-      fitnessValid: true,
-      loanStatus: "No Loan",
-      stolen: false,
-      accidentHistory: false,
-      owners: 1,
-      color: "Pearl Arctic White",
-      engineNumber: "K12N-XXXXXX",
-      chassisNumber: "MA3FJEB1SXXXXXXX",
-    });
-    setSearching(false);
+    try {
+      const res = await carCheckAPI.check(vehicleNumber);
+      setResult(res.data);
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Failed to check vehicle. Please try again.");
+    } finally {
+      setSearching(false);
+    }
   };
 
   const InfoRow = ({
@@ -112,6 +100,16 @@ export default function CarCheckPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {error && (
+        <div className="container mx-auto px-4 py-4">
+          <Card className="border-red-200 bg-red-50">
+            <CardContent className="p-4 flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />
+              <p className="text-sm text-red-800">{error}</p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
       {/* Hero */}
       <section className="bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-white py-16">
         <div className="container mx-auto px-4 text-center">

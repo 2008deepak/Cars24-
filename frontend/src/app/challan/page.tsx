@@ -17,6 +17,7 @@ import {
   MapPin,
   Calendar,
 } from "lucide-react";
+import { challanAPI } from "@/lib/api/client";
 
 interface ChallanData {
   challanNumber: string;
@@ -32,41 +33,36 @@ export default function ChallanPage() {
   const [vehicleNumber, setVehicleNumber] = useState("");
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<ChallanData[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSearch = async () => {
     if (!vehicleNumber.trim()) return;
     setSearching(true);
     setResults(null);
+    setError(null);
 
-    // Simulate API call
-    await new Promise((r) => setTimeout(r, 1500));
-
-    // Mock data for demo
-    setResults([
-      {
-        challanNumber: "MH1220240001234",
-        date: "2024-06-15",
-        place: "Andheri East, Mumbai",
-        violation: "Over-speeding",
-        amount: 2000,
-        status: "Pending",
-        state: "Maharashtra",
-      },
-      {
-        challanNumber: "MH1220240005678",
-        date: "2024-03-22",
-        place: "Bandra West, Mumbai",
-        violation: "Signal Jump",
-        amount: 1000,
-        status: "Paid",
-        state: "Maharashtra",
-      },
-    ]);
-    setSearching(false);
+    try {
+      const res = await challanAPI.getByVehicle(vehicleNumber);
+      setResults(res.data);
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Failed to fetch challans. Please try again.");
+    } finally {
+      setSearching(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {error && (
+        <div className="container mx-auto px-4 py-4">
+          <Card className="border-red-200 bg-red-50">
+            <CardContent className="p-4 flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />
+              <p className="text-sm text-red-800">{error}</p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
       {/* Hero */}
       <section className="bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-white py-16">
         <div className="container mx-auto px-4 text-center">
@@ -130,6 +126,18 @@ export default function ChallanPage() {
                 </Badge>
               </div>
             </div>
+
+            {results.length === 0 && (
+              <Card className="py-16 text-center">
+                <CardContent>
+                  <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <h3 className="font-bold text-lg mb-2">No challans found</h3>
+                  <p className="text-muted-foreground">
+                    No traffic challans found for this vehicle.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
 
             {results.map((challan) => (
               <Card key={challan.challanNumber}>
@@ -217,7 +225,7 @@ export default function ChallanPage() {
                 <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">
                   2
                 </span>
-                Click on &quot;Check&quot; to search for pending challans
+                Click on "Check" to search for pending challans
               </li>
               <li className="flex gap-3">
                 <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0">

@@ -87,4 +87,34 @@ export const wishlistAPI = {
   getCount: () => api.get("/wishlist/count"),
 };
 
+export const carCheckAPI = {
+  check: (registrationNumber: string) =>
+    api.get(`/car-check/${encodeURIComponent(registrationNumber)}`),
+  save: (data: { registrationNumber: string }) =>
+    api.post("/car-check", data),
+};
+
+export const challanAPI = {
+  getByVehicle: (vehicleNumber: string) =>
+    api.get(`/challan/${encodeURIComponent(vehicleNumber)}`),
+};
+
+export const maintenanceAPI = {
+  calculate: (data: {
+    brand: string;
+    model: string;
+    carAge: number;
+    kilometers: number;
+  }) => api.post("/maintenance/calculate", data),
+};
+
+export const loanAPI = {
+  calculate: (data: {
+    carPrice: number;
+    downPayment: number;
+    loanTenureYears: number;
+    interestRate: number;
+  }) => api.post("/loan/calculate", data),
+};
+
 export default api;

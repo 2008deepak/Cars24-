@@ -6,12 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useNotifications } from "@/context/NotificationContext";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import {
   Menu,
   Heart,
@@ -19,9 +14,13 @@ import {
   ChevronDown,
   LogOut,
   Bell,
-  Settings,
   Wallet,
   Gift,
+  Search,
+  Car,
+  IndianRupee,
+  Sparkles,
+  FileSearch,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -31,6 +30,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const handleLogout = () => {
     logout();
@@ -38,47 +38,75 @@ export default function Navbar() {
     setOpen(false);
   };
 
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/buy?q=${encodeURIComponent(searchQuery)}`);
+    }
+  };
+
   const navLinks = [
-    { href: "/buy", label: "Buy used car" },
-    { href: "/sell", label: "Sell car" },
-    { href: "/loans", label: "Car finance" },
-    { href: "/maintenance", label: "Maintenance" },
-    { href: "/car-check", label: "Car services" },
+    { href: "/buy", label: "Buy Used Car", icon: Car },
+    { href: "/sell", label: "Sell Car", icon: Car },
+    { href: "/loans", label: "Car Loans", icon: IndianRupee },
+    { href: "/challan", label: "Challan", icon: FileSearch },
+    { href: "/car-check", label: "Car Check", icon: Car },
+    { href: "/smart-match", label: "Find my match", icon: Sparkles },
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white border-b">
+    <header className="sticky top-0 z-50 w-full bg-white border-b border-cars24-border">
       <div className="max-w-[1400px] mx-auto flex h-16 items-center justify-between px-4 sm:px-6">
         {/* Logo */}
-        <Link href="/" className="flex items-center shrink-0">
-          <span className="bg-blue-600 text-white font-extrabold text-lg px-3 py-1 rounded-md tracking-tight">
-            CARS
-          </span>
-          <span className="text-orange-500 font-extrabold text-lg ml-0.5">
-            24
+        <Link href="/" className="flex items-center gap-2 shrink-0">
+          <div className="w-8 h-8 bg-cars24-blue rounded-lg flex items-center justify-center">
+            <span className="text-white font-black text-lg">C</span>
+          </div>
+          <span className="font-black text-xl text-cars24-blue tracking-tight">
+            CARS24
           </span>
         </Link>
 
+        {/* Desktop Search Bar */}
+        <div className="hidden lg:flex items-center w-full max-w-md mx-8">
+          <form onSubmit={handleSearch} className="relative w-full">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-cars24-text-muted" />
+            <input
+              type="text"
+              placeholder="Search for cars, brands, models..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 border border-cars24-border rounded-full focus:ring-2 focus:ring-cars24-blue focus:border-transparent outline-none text-sm"
+            />
+          </form>
+        </div>
+
         {/* Center Nav */}
-        <nav className="hidden lg:flex items-center gap-8">
-          {navLinks.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className={`text-sm font-medium transition-colors hover:text-blue-600 ${
-                pathname === link.href ? "text-blue-600" : "text-gray-700"
-              }`}
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav className="hidden lg:flex items-center gap-6">
+          {navLinks.map((link) => {
+            const Icon = link.icon;
+            return (
+              <Link
+                key={link.label}
+                href={link.href}
+                className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${
+                  pathname === link.href
+                    ? "text-cars24-blue"
+                    : "text-cars24-text-muted hover:text-cars24-blue"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        {/* Right */}
-        <div className="hidden lg:flex items-center gap-4">
+        {/* Right Actions */}
+        <div className="hidden lg:flex items-center gap-3">
           <Link
             href="/wishlist"
-            className="flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-red-500 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-cars24-text-muted hover:text-cars24-blue hover:bg-cars24-light rounded-full transition-colors"
           >
             <Heart className="h-4 w-4" />
             Wishlist
@@ -88,12 +116,11 @@ export default function Navbar() {
             <>
               <Link
                 href="/notifications"
-                className="relative flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors"
+                className="relative p-2 text-cars24-text-muted hover:text-cars24-blue transition-colors"
               >
                 <Bell className="h-4 w-4" />
-                Notifications
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2 bg-red-500 text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full">
+                  <span className="absolute -top-1 -right-1 bg-cars24-orange text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full">
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}
@@ -101,7 +128,7 @@ export default function Navbar() {
 
               <Link
                 href="/wallet"
-                className="flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-cars24-text-muted hover:text-cars24-blue hover:bg-cars24-light rounded-full transition-colors"
               >
                 <Wallet className="h-4 w-4" />
                 Wallet
@@ -109,41 +136,51 @@ export default function Navbar() {
 
               <Link
                 href="/referrals"
-                className="flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-orange-600 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-cars24-text-muted hover:text-cars24-blue hover:bg-cars24-light rounded-full transition-colors"
               >
                 <Gift className="h-4 w-4" />
                 Refer & Earn
               </Link>
 
-              <div className="flex items-center gap-2">
-                <Link href="/profile" className="flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-blue-600">
+              <div className="relative">
+                <Link
+                  href="/profile"
+                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-cars24-text-muted hover:bg-cars24-light rounded-full border border-cars24-border transition-colors"
+                >
                   <Avatar className="h-7 w-7">
-                    <AvatarFallback className="bg-blue-100 text-blue-600 text-xs font-bold">
+                    <AvatarFallback className="bg-cars24-blue text-white text-xs font-bold">
                       {user.name.charAt(0).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                  Account
-                  <ChevronDown className="h-3.5 w-3.5" />
+                  <span>Account</span>
+                  <ChevronDown className="h-3 w-3" />
                 </Link>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleLogout}
-                  className="text-gray-500 hover:text-red-600"
-                >
-                  <LogOut className="h-4 w-4" />
-                </Button>
               </div>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={handleLogout}
+                className="h-8 px-3 text-cars24-text-muted hover:text-red-600"
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
             </>
           ) : (
-            <Link
-              href="/login"
-              className="flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-blue-600"
-            >
-              <User className="h-4 w-4" />
-              Account
-              <ChevronDown className="h-3.5 w-3.5" />
-            </Link>
+            <>
+              <Link
+                href="/login"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-cars24-text-muted hover:text-cars24-blue hover:bg-cars24-light rounded-full transition-colors"
+              >
+                <User className="h-4 w-4" />
+                Account
+              </Link>
+              <Link
+                href="/register"
+                className="px-4 py-2 text-sm font-medium bg-cars24-blue text-white hover:bg-cars24-blue-dark rounded-lg transition-colors"
+              >
+                Register
+              </Link>
+            </>
           )}
         </div>
 
@@ -152,62 +189,61 @@ export default function Navbar() {
           {user && (
             <Link
               href="/notifications"
-              className="relative p-2 text-gray-700 hover:text-blue-600"
+              className="relative p-2 text-cars24-text-muted hover:text-cars24-blue"
             >
               <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 bg-red-500 text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full">
+                <span className="absolute top-1 right-1 bg-cars24-orange text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
             </Link>
           )}
           <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger className="inline-flex items-center justify-center h-9 w-9 rounded-md hover:bg-gray-100 cursor-pointer">
+            <SheetTrigger className="inline-flex items-center justify-center h-9 w-9 rounded-lg hover:bg-cars24-light cursor-pointer">
               <Menu className="h-5 w-5" />
             </SheetTrigger>
-            <SheetContent side="right" className="w-72">
-              <SheetTitle className="text-lg font-bold">
-                <span className="bg-blue-600 text-white font-extrabold px-2 py-0.5 rounded-md">
-                  CARS
-                </span>
-                <span className="text-orange-500 font-extrabold ml-0.5">24</span>
+            <SheetContent side="right" className="w-80">
+              <SheetTitle className="flex items-center gap-2">
+                <div className="w-6 h-6 bg-cars24-blue rounded flex items-center justify-center">
+                  <span className="text-white font-black text-sm">C</span>
+                </div>
+                <span className="font-black text-lg text-cars24-blue">CARS24</span>
               </SheetTitle>
-              <div className="flex flex-col gap-1 mt-8">
-                {navLinks.map((link) => (
-                  <Link
-                    key={link.label}
-                    href={link.href}
-                    onClick={() => setOpen(false)}
-                    className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                      pathname === link.href
-                        ? "bg-blue-50 text-blue-600"
-                        : "text-gray-700 hover:bg-gray-100"
-                    }`}
-                  >
-                    {link.label}
-                  </Link>
-                ))}
+              <div className="flex flex-col gap-1 mt-8 border-t pt-4">
+                {navLinks.map((link) => {
+                  const Icon = link.icon;
+                  return (
+                    <Link
+                      key={link.label}
+                      href={link.href}
+                      onClick={() => setOpen(false)}
+                      className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
+                        pathname === link.href
+                          ? "bg-cars24-light text-cars24-blue"
+                          : "text-cars24-text-muted hover:bg-cars24-light hover:text-cars24-blue"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {link.label}
+                    </Link>
+                  );
+                })}
                 <div className="border-t my-2" />
                 {user ? (
                   <>
                     <Link
                       href="/notifications"
                       onClick={() => setOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100"
+                      className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-cars24-text-muted hover:bg-cars24-light"
                     >
                       <Bell className="h-4 w-4" />
                       Notifications
-                      {unreadCount > 0 && (
-                        <span className="ml-auto bg-red-500 text-white text-[10px] font-bold h-5 w-5 flex items-center justify-center rounded-full">
-                          {unreadCount > 9 ? "9+" : unreadCount}
-                        </span>
-                      )}
                     </Link>
                     <Link
                       href="/wallet"
                       onClick={() => setOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100"
+                      className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-cars24-text-muted hover:bg-cars24-light"
                     >
                       <Wallet className="h-4 w-4" />
                       My Wallet
@@ -215,7 +251,7 @@ export default function Navbar() {
                     <Link
                       href="/referrals"
                       onClick={() => setOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100"
+                      className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-cars24-text-muted hover:bg-cars24-light"
                     >
                       <Gift className="h-4 w-4" />
                       Refer & Earn
@@ -223,14 +259,14 @@ export default function Navbar() {
                     <Link
                       href="/profile"
                       onClick={() => setOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100"
+                      className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-cars24-text-muted hover:bg-cars24-light"
                     >
                       <User className="h-4 w-4" />
                       My Account
                     </Link>
                     <Button
                       variant="destructive"
-                      className="mt-2"
+                      className="mt-4 w-full"
                       onClick={handleLogout}
                     >
                       <LogOut className="h-4 w-4 mr-2" />
@@ -245,7 +281,7 @@ export default function Navbar() {
                       </Button>
                     </Link>
                     <Link href="/register" onClick={() => setOpen(false)}>
-                      <Button className="w-full bg-blue-600 hover:bg-blue-700">
+                      <Button className="w-full bg-cars24-blue hover:bg-cars24-blue-dark">
                         Register
                       </Button>
                     </Link>

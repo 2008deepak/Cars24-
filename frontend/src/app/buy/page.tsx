@@ -10,7 +10,7 @@ import {
   type Car,
   type SearchFilters,
 } from "@/lib/search/engine";
-import { CITIES, SERVICE_CENTERS, getServiceCentersForCity, haversineDistance, type CityLocation } from "@/lib/location/cities";
+import { CITIES, SERVICE_CENTERS, getServiceCentersForCity, type CityLocation } from "@/lib/location/cities";
 import AdvancedSearchBar from "@/components/search/AdvancedSearchBar";
 import AdvancedFilters from "@/components/search/AdvancedFilters";
 import LocationFilter from "@/components/search/LocationFilter";
@@ -20,7 +20,15 @@ import ServiceCentersList from "@/components/map/ServiceCentersList";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, LayoutGrid, Map, SlidersHorizontal, Building2 } from "lucide-react";
+import {
+  MapPin,
+  LayoutGrid,
+  Map,
+  SlidersHorizontal,
+  Building2,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 
 const InteractiveMap = dynamic(() => import("@/components/map/InteractiveMap"), {
   ssr: false,
@@ -54,7 +62,10 @@ export default function BuyCarPage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center">
-          Loading...
+          <div className="text-center">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-r-transparent mx-auto mb-4"></div>
+            <p className="text-lg font-medium text-cars24-text-dark">Loading marketplace...</p>
+          </div>
         </div>
       }
     >
@@ -93,15 +104,23 @@ function BuyCarContent() {
 
   // Auto-select detected city
   useEffect(() => {
+    const requestedCity = searchParams.get("city");
+    if (requestedCity) {
+      const city = CITIES.find((c) => c.name.toLowerCase() === requestedCity.toLowerCase());
+      if (city) {
+        setSelectedCity(city);
+        return;
+      }
+    }
     if (detectedLocation && !selectedCity) {
       const city = CITIES.find(
         (c) => c.name.toLowerCase() === detectedLocation.city.toLowerCase()
       );
       if (city) setSelectedCity(city);
     }
-  }, [detectedLocation]);
+  }, [detectedLocation, searchParams, selectedCity]);
 
-  // Fetch all cars once
+  // Fetch all cars
   useEffect(() => {
     const fetchAllCars = async () => {
       setLoading(true);
@@ -117,7 +136,7 @@ function BuyCarContent() {
     fetchAllCars();
   }, []);
 
-  // Geo-fence: filter cars by selected city
+  // Geo-fence
   const cityFilteredCars = useMemo(() => {
     if (!selectedCity) return allCars;
     return allCars.filter((car) => {
@@ -136,7 +155,6 @@ function BuyCarContent() {
     return { results: paged, totalCount: total, totalPages: pages };
   }, [cityFilteredCars, searchQuery, filters, currentPage]);
 
-  // Reset to page 1 when filters/search change
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, filters, selectedCity]);
@@ -160,20 +178,19 @@ function BuyCarContent() {
     });
   }, []);
 
-  // Map data
   const mapCenter = useMemo(() => {
     if (selectedCity) return { lat: selectedCity.lat, lng: selectedCity.lng };
     if (detectedLocation) return { lat: detectedLocation.latitude, lng: detectedLocation.longitude };
-    return { lat: 20.5937, lng: 78.9629 }; // India center
+    return { lat: 20.5937, lng: 78.9629 };
   }, [selectedCity, detectedLocation]);
 
   const mapListings = useMemo(() => {
-    return results.map((car) => ({
+    return results.map((car, index) => ({
       id: car.id,
       title: car.title,
       price: car.price,
-      lat: mapCenter.lat + (Math.random() - 0.5) * 0.08,
-      lng: mapCenter.lng + (Math.random() - 0.5) * 0.08,
+      lat: mapCenter.lat + ((index % 5) - 2) * 0.03,
+      lng: mapCenter.lng + (Math.floor(index / 5) - 2) * 0.03,
       fuelType: car.fuelType,
       transmission: car.transmission,
       year: car.year,
@@ -187,8 +204,8 @@ function BuyCarContent() {
   }, [selectedCity]);
 
   const cityResultsBadge = selectedCity ? (
-    <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200 text-xs">
-      <MapPin className="h-3 w-3 mr-1" />
+    <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200 text-xs flex items-center gap-1">
+      <MapPin className="h-3 w-3" />
       Showing results in {selectedCity.name}
     </Badge>
   ) : null;
@@ -196,41 +213,42 @@ function BuyCarContent() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-gray-950 text-white py-8 sm:py-12">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-6">
-            <h1 className="text-3xl md:text-4xl font-extrabold mb-3">
+      <div className="bg-white border-b border-cars24-border">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl sm:text-4xl font-black text-cars24-text-dark mb-2">
               Buy Used Cars
             </h1>
-            <p className="text-gray-400 max-w-lg mx-auto">
-              Find your perfect pre-owned car with smart search and instant
-              results
+            <p className="text-cars24-text-muted">
+              Find your perfect pre-owned car with smart search and instant results
             </p>
           </div>
 
           {/* Location + Search Row */}
-          <div className="max-w-3xl mx-auto space-y-3">
+          <div className="max-w-3xl mx-auto space-y-4">
             <LocationFilter
               selectedCity={selectedCity}
               onCityChange={setSelectedCity}
               detectedCity={detectedLocation?.city}
             />
-            <AdvancedSearchBar
-              cars={cityFilteredCars}
-              value={searchQuery}
-              onChange={setSearchQuery}
-              onSearch={setSearchQuery}
-              placeholder={`Search by brand, model...${selectedCity ? ` in ${selectedCity.name}` : ""}`}
-            />
+            <div className="flex items-center gap-2">
+              <AdvancedSearchBar
+                cars={cityFilteredCars}
+                value={searchQuery}
+                onChange={setSearchQuery}
+                onSearch={setSearchQuery}
+                placeholder={`Search by brand, model...${selectedCity ? ` in ${selectedCity.name}` : ""}`}
+              />
+            </div>
           </div>
         </div>
       </div>
 
       {/* Content */}
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto px-4 py-8">
         {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+          <div className="flex items-center gap-4 flex-wrap">
             <AdvancedFilters
               filters={filters}
               onChange={handleFilterChange}
@@ -241,10 +259,13 @@ function BuyCarContent() {
           </div>
 
           <div className="flex items-center gap-2">
+            <span className="text-xs text-cars24-text-muted hidden sm:block">
+              {totalCount} cars found
+            </span>
             <Button
               variant={viewMode === "grid" ? "default" : "outline"}
               size="sm"
-              className="gap-1.5"
+              className="gap-1.5 rounded-lg"
               onClick={() => setViewMode("grid")}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -253,7 +274,7 @@ function BuyCarContent() {
             <Button
               variant={viewMode === "map" ? "default" : "outline"}
               size="sm"
-              className="gap-1.5"
+              className="gap-1.5 rounded-lg"
               onClick={() => setViewMode("map")}
             >
               <Map className="h-4 w-4" />
@@ -264,30 +285,32 @@ function BuyCarContent() {
 
         {/* Results */}
         {loading ? (
-          <div className="text-center py-16 text-muted-foreground">
-            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-r-transparent"></div>
-            <p className="mt-3">Loading cars...</p>
+          <div className="text-center py-20 text-cars24-text-muted">
+            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-cars24-blue border-r-transparent mb-4"></div>
+            <p className="text-lg">Loading cars...</p>
           </div>
         ) : results.length === 0 ? (
-          <Card className="py-16 text-center">
+          <Card className="py-20 text-center border-cars24-border">
             <CardContent>
-              <h3 className="text-lg font-bold mb-2">No cars found</h3>
-              <p className="text-muted-foreground">
+              <MapPin className="h-12 w-12 mx-auto mb-4 text-cars24-text-muted" />
+              <h3 className="text-lg font-bold text-cars24-text-dark mb-2">No cars found</h3>
+              <p className="text-cars24-text-muted mb-6">
                 {selectedCity
                   ? `No results in ${selectedCity.name}. Try expanding to all cities or adjusting filters.`
                   : searchQuery
                   ? `No results for "${searchQuery}". Try different keywords or clear filters.`
                   : "Try adjusting your filters"}
               </p>
+              <Button onClick={handleClearFilters} className="bg-cars24-blue text-white">
+                Clear All Filters
+              </Button>
             </CardContent>
           </Card>
         ) : viewMode === "map" ? (
-          <div className="space-y-4">
-            {/* Map Legend */}
+          <div className="space-y-6">
             <MapLegend />
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Map */}
               <div className="lg:col-span-2">
                 <InteractiveMap
                   center={mapCenter}
@@ -295,21 +318,20 @@ function BuyCarContent() {
                   listings={mapListings}
                   serviceCenters={showServiceCenters ? nearbyServiceCenters : []}
                   onListingClick={(id) => router.push(`/car/${id}`)}
-                  height="500px"
+                  height="600px"
                 />
               </div>
 
-              {/* Sidebar */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-sm flex items-center gap-2">
-                    <Building2 className="h-4 w-4 text-blue-600" />
+                  <h3 className="font-bold text-sm flex items-center gap-2 text-cars24-text-dark">
+                    <Building2 className="h-4 w-4 text-cars24-blue" />
                     Nearby Service Centers
                   </h3>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 text-xs"
+                    className="h-7 text-xs border-cars24-border"
                     onClick={() => setShowServiceCenters(!showServiceCenters)}
                   >
                     {showServiceCenters ? "Hide" : "Show"}
@@ -323,7 +345,7 @@ function BuyCarContent() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {results.map((car) => (
                 <CarCard key={car.id} car={car} />
               ))}
@@ -331,14 +353,17 @@ function BuyCarContent() {
 
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex justify-center items-center gap-2 mt-8">
-                <button
+              <div className="flex justify-center items-center gap-2 mt-10">
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-3 py-2 text-sm font-medium rounded-lg border bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="border-cars24-border text-cars24-text-muted"
                 >
+                  <ChevronLeft className="h-4 w-4 mr-2" />
                   Previous
-                </button>
+                </Button>
                 {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
                   let page: number;
                   if (totalPages <= 7) {
@@ -351,28 +376,32 @@ function BuyCarContent() {
                     page = currentPage - 3 + i;
                   }
                   return (
-                    <button
+                    <Button
                       key={page}
+                      variant={page === currentPage ? "default" : "outline"}
+                      size="sm"
                       onClick={() => setCurrentPage(page)}
-                      className={`w-10 h-10 text-sm font-medium rounded-lg border transition-colors ${
+                      className={`w-10 h-10 rounded-lg ${
                         page === currentPage
-                          ? "bg-blue-600 text-white border-blue-600"
-                          : "bg-white hover:bg-gray-50 border-gray-200"
+                          ? "bg-cars24-blue text-white border-cars24-blue"
+                          : "bg-white text-cars24-text-muted border-cars24-border hover:bg-cars24-light"
                       }`}
                     >
                       {page}
-                    </button>
+                    </Button>
                   );
                 })}
-                <button
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() =>
                     setCurrentPage((p) => Math.min(totalPages, p + 1))
                   }
                   disabled={currentPage === totalPages}
-                  className="px-3 py-2 text-sm font-medium rounded-lg border bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="border-cars24-border text-cars24-text-muted"
                 >
-                  Next
-                </button>
+                  Next <ChevronRight className="h-4 w-4 ml-2" />
+                </Button>
               </div>
             )}
           </>

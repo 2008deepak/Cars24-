@@ -39,8 +39,24 @@ public class MongoDbContext
             InMemoryWallets = new List<Wallet>();
             InMemoryWalletTransactions = new List<WalletTransaction>();
             InMemoryWishlistItems = new List<WishlistItem>();
+            InMemoryCarChecks = new List<CarCheck>();
+            InMemoryChallans = new List<Challan>();
+            InMemoryMaintenanceEstimates = new List<MaintenanceEstimate>();
+            InMemoryLoanCalculations = new List<LoanCalculation>();
         }
     }
+
+    public IMongoCollection<CarCheck> CarChecks =>
+        IsMongoAvailable ? _database!.GetCollection<CarCheck>("CarChecks") : null!;
+
+    public IMongoCollection<Challan> Challans =>
+        IsMongoAvailable ? _database!.GetCollection<Challan>("Challans") : null!;
+
+    public IMongoCollection<MaintenanceEstimate> MaintenanceEstimates =>
+        IsMongoAvailable ? _database!.GetCollection<MaintenanceEstimate>("MaintenanceEstimates") : null!;
+
+    public IMongoCollection<LoanCalculation> LoanCalculations =>
+        IsMongoAvailable ? _database!.GetCollection<LoanCalculation>("LoanCalculations") : null!;
 
     public IMongoCollection<User> Users =>
         IsMongoAvailable ? _database!.GetCollection<User>("Users") : null!;
@@ -75,4 +91,8 @@ public class MongoDbContext
     public List<Wallet> InMemoryWallets { get; } = new();
     public List<WalletTransaction> InMemoryWalletTransactions { get; } = new();
     public List<WishlistItem> InMemoryWishlistItems { get; } = new();
+    public List<CarCheck> InMemoryCarChecks { get; } = new();
+    public List<Challan> InMemoryChallans { get; } = new();
+    public List<MaintenanceEstimate> InMemoryMaintenanceEstimates { get; } = new();
+    public List<LoanCalculation> InMemoryLoanCalculations { get; } = new();
 }

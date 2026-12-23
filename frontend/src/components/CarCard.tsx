@@ -4,7 +4,16 @@ import { useMemo, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Fuel, Gauge, Calendar, TrendingUp, TrendingDown, Heart } from "lucide-react";
+import {
+  MapPin,
+  Fuel,
+  Gauge,
+  Calendar,
+  Heart,
+  TrendingUp,
+  TrendingDown,
+  Plus,
+} from "lucide-react";
 import { useLocation } from "@/hooks/useLocation";
 import { useAuth } from "@/context/AuthContext";
 import { calculateDynamicPrice } from "@/lib/pricing/rules";
@@ -24,6 +33,9 @@ interface CarCardProps {
     imageUrl: string;
     location: string;
     isVerified?: boolean;
+    numberOfOwners?: number;
+    registrationNumber?: string;
+    description?: string;
   };
 }
 
@@ -76,56 +88,63 @@ export default function CarCard({ car }: CarCardProps) {
 
   const showPriceBadge = dynamicPricing.adjustment.category !== "neutral";
   const isUp = dynamicPricing.adjustment.category === "increase";
+  const priceDisplay = dynamicPricing.recommendedPrice;
 
   return (
-    <Link href={`/car/${car.id}`}>
-      <Card className="group cursor-pointer overflow-hidden hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-        <div className="relative h-48 overflow-hidden">
+    <Link href={`/car/${car.id}`} className="block">
+      <Card
+        className="group cursor-pointer overflow-hidden hover:shadow-cars24-lg transition-all duration-300 hover:-translate-y-1 border border-cars24-border rounded-2xl"
+      >
+        <div className="relative h-60 overflow-hidden">
           <img
             src={car.imageUrl}
             alt={car.title}
             className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
           {car.isVerified && (
-            <Badge className="absolute top-3 left-3 bg-emerald-500 hover:bg-emerald-600">
-              ✓ Verified
-            </Badge>
+            <div className="absolute top-4 left-4 z-10 flex items-center gap-1 bg-emerald-500 text-white px-2 py-1 rounded-full text-xs font-bold shadow-sm">
+              <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
+              Verified
+            </div>
           )}
           <button
             onClick={handleWishlistToggle}
-            className="absolute top-3 right-3 p-2 rounded-full bg-white/80 backdrop-blur-sm hover:bg-white transition-colors shadow-sm cursor-pointer"
+            className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-sm hover:bg-white transition-colors"
           >
             <Heart
-              className={`h-4 w-4 transition-colors ${
+              className={`h-5 w-5 transition-colors ${
                 isWishlisted
                   ? "text-red-500 fill-red-500"
-                  : "text-gray-400 hover:text-red-400"
+                  : "text-gray-500 hover:text-red-500"
               }`}
             />
           </button>
           {showPriceBadge && (
-            <div
-              className={`absolute bottom-3 right-3 flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-full backdrop-blur-sm ${
-                isUp
-                  ? "bg-emerald-500/90 text-white"
-                  : "bg-red-500/90 text-white"
-              }`}
-            >
+            <div className={`absolute bottom-4 right-4 z-10 flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold backdrop-blur-sm ${
+              isUp
+                ? "bg-emerald-500/90 text-white"
+                : "bg-red-500/90 text-white"
+            }`}>
               {isUp ? (
                 <TrendingUp className="h-3 w-3" />
               ) : (
                 <TrendingDown className="h-3 w-3" />
               )}
               {isUp ? "+" : ""}
-              {dynamicPricing.adjustment.percentage}%
+              {Math.abs(dynamicPricing.adjustment.percentage)}%
             </div>
           )}
         </div>
         <CardContent className="p-4">
-          <h3 className="font-bold text-lg line-clamp-1 mb-2 group-hover:text-blue-600 transition-colors">
-            {car.title}
-          </h3>
-          <div className="flex flex-wrap gap-2 text-xs text-muted-foreground mb-3">
+          <div className="flex justify-between items-start mb-2">
+            <h3 className="font-bold text-lg text-cars24-text-dark line-clamp-1 group-hover:text-cars24-blue transition-colors">
+              {car.title}
+            </h3>
+            <span className="text-xs font-bold text-cars24-orange bg-orange-50 px-2 py-0.5 rounded">
+              ₹{priceDisplay.toLocaleString("en-IN")}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs text-cars24-text-muted mb-3">
             <span className="flex items-center gap-1">
               <Calendar className="h-3 w-3" />
               {car.year}
@@ -142,22 +161,39 @@ export default function CarCard({ car }: CarCardProps) {
                 {car.fuelType}
               </span>
             )}
+            {car.numberOfOwners && (
+              <span className="flex items-center gap-1">
+                <MapPin className="h-3 w-3" />
+                {car.numberOfOwners} Owner{car.numberOfOwners > 1 ? "s" : ""}
+              </span>
+            )}
           </div>
-          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+          <p className="flex items-center gap-1 text-xs text-cars24-text-muted">
             <MapPin className="h-3 w-3" />
             {car.location}
           </p>
         </CardContent>
-        <CardFooter className="p-4 pt-0">
-          <div className="flex flex-col">
-            <span className="text-xl font-extrabold text-blue-600">
-              ₹{dynamicPricing.recommendedPrice.toLocaleString("en-IN")}
-            </span>
-            {showPriceBadge && (
-              <span className="text-xs text-muted-foreground line-through">
+        <CardFooter className="p-4 pt-0 border-t border-cars24-border">
+          <div className="flex items-center justify-between">
+            <div className="flex items-baseline gap-1">
+              <span className="text-2xl font-extrabold text-cars24-blue">
                 ₹{car.price.toLocaleString("en-IN")}
               </span>
-            )}
+              {showPriceBadge && (
+                <span className="text-xs text-muted-foreground line-through ml-1">
+                  ₹{car.price.toLocaleString("en-IN")}
+                </span>
+              )}
+            </div>
+            <button
+              className="w-10 h-10 rounded-full bg-cars24-light flex items-center justify-center hover:bg-cars24-blue hover:text-white transition-colors text-cars24-text-dark"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+            >
+              <Plus className="h-4 w-4" />
+            </button>
           </div>
         </CardFooter>
       </Card>

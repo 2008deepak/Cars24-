@@ -1,192 +1,96 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowRight, BadgeIndianRupee, CarFront, ChevronRight, CircleCheck, FileSearch, MapPin, Search, ShieldCheck, Sparkles, Tag } from "lucide-react";
 import { carsAPI } from "@/lib/api/client";
 import CarCard from "@/components/CarCard";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import {
-  Search,
-  ArrowRight,
-  Car,
-  FileText,
-  Shield,
-  IndianRupee,
-  BadgeCheck,
-  Wrench,
-} from "lucide-react";
+import type { Car } from "@/lib/search/engine";
 
-interface FeaturedCar {
-  id: string;
-  title: string;
-  brand: string;
-  model: string;
-  year: number;
-  price: number;
-  imageUrl: string;
-  location: string;
-  isVerified?: boolean;
-}
+const cities = ["Delhi NCR", "Bengaluru", "Mumbai", "Hyderabad", "Pune", "Chennai"];
+const paths = [
+  { label: "Buy a used car", detail: "Browse inspected cars", href: "/buy", icon: CarFront },
+  { label: "Sell your car", detail: "Get a price estimate", href: "/sell", icon: Tag },
+  { label: "Get a car loan", detail: "Plan your monthly EMI", href: "/loans", icon: BadgeIndianRupee },
+  { label: "Check a vehicle", detail: "View vehicle details", href: "/car-check", icon: FileSearch },
+];
 
 export default function HomePage() {
-  const [featuredCars, setFeaturedCars] = useState<FeaturedCar[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [cars, setCars] = useState<Car[]>([]);
+  const [query, setQuery] = useState("");
+  const [city, setCity] = useState("Delhi NCR");
   const router = useRouter();
 
   useEffect(() => {
-    carsAPI
-      .getFeatured()
-      .then((res) => setFeaturedCars(res.data))
-      .catch(console.error)
-      .finally(() => setLoading(false));
+    carsAPI.getFeatured().then((res) => setCars(res.data || [])).catch(() => setCars([]));
   }, []);
 
-  const handleSearch = (e: React.FormEvent) => {
+  function search(e: React.FormEvent) {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/buy?q=${encodeURIComponent(searchQuery)}`);
-    }
-  };
-
-  const services = [
-    { icon: Search, label: "Find car", href: "/buy", color: "text-blue-600", bg: "bg-blue-100" },
-    { icon: Car, label: "Sell car", href: "/sell", color: "text-emerald-600", bg: "bg-emerald-100" },
-    { icon: IndianRupee, label: "Car loan", href: "/loans", color: "text-purple-600", bg: "bg-purple-100" },
-    { icon: Wrench, label: "Maintenance", href: "/maintenance", color: "text-amber-600", bg: "bg-amber-100" },
-    { icon: Shield, label: "Get car checked", href: "/car-check", color: "text-rose-600", bg: "bg-rose-100" },
-    { icon: FileText, label: "Vehicle history", href: "/challan", color: "text-violet-600", bg: "bg-violet-100" },
-  ];
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (city) params.set("city", city);
+    router.push(`/buy?${params.toString()}`);
+  }
 
   return (
-    <div>
-      {/* Hero */}
-      <section className="relative h-[400px] sm:h-[460px] lg:h-[520px] overflow-hidden">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=1920&q=80')" }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-gray-900/90 via-gray-900/60 to-transparent" />
-
-        <div className="relative h-full max-w-[1400px] mx-auto px-4 sm:px-6 flex flex-col justify-center">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-white mb-2 leading-tight">
-            Welcome to{" "}
-            <span className="inline-flex items-center">
-              <span className="bg-blue-600 text-white font-extrabold px-2 sm:px-3 py-1 rounded-md text-2xl sm:text-3xl md:text-4xl lg:text-5xl">
-                CARS
-              </span>
-              <span className="text-orange-500 font-extrabold text-2xl sm:text-3xl md:text-4xl lg:text-5xl ml-1">
-                24
-              </span>
-            </span>
-          </h1>
-          <p className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-white mb-6 sm:mb-8 leading-tight">
-            better drives,
-            <br />
-            better lives.
-          </p>
-
-          {/* Search Bar */}
-          <form onSubmit={handleSearch} className="max-w-3xl bg-white rounded-xl p-1.5 sm:p-2 flex items-center shadow-2xl">
-            <Search className="h-5 w-5 text-gray-400 ml-2 sm:ml-3 shrink-0" />
-            <Input
-              type="text"
-              placeholder="Search for your favorite cars"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="border-0 focus-visible:ring-0 focus-visible:ring-offset-0 text-sm sm:text-base h-10 sm:h-12 flex-1 min-w-0"
-            />
-            <Button type="submit" className="bg-blue-600 hover:bg-blue-700 h-10 sm:h-12 px-4 sm:px-8 rounded-lg shrink-0 text-sm sm:text-base">
-              Search
-            </Button>
-          </form>
-        </div>
-      </section>
-
-      {/* Services Grid */}
-      <section className="relative -mt-12 sm:-mt-16 lg:-mt-20 z-10 max-w-4xl mx-auto px-4 sm:px-6 mb-12 sm:mb-16">
-        <div className="bg-white rounded-2xl shadow-xl p-5 sm:p-8">
-          <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6 lg:gap-8">
-            {services.map((s) => (
-              <Link key={s.label} href={s.href} className="flex flex-col items-center gap-2 sm:gap-3 group">
-                <div className={`w-11 h-11 sm:w-14 sm:h-14 ${s.bg} rounded-full flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                  <s.icon className={`h-5 w-5 sm:h-6 sm:w-6 ${s.color}`} />
-                </div>
-                <span className="text-xs sm:text-sm font-medium text-gray-700 group-hover:text-blue-600 transition-colors text-center leading-tight">
-                  {s.label}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Cars */}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        <div className="flex justify-between items-center mb-6 sm:mb-8">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900">Featured Cars</h2>
-          <Link href="/buy">
-            <Button variant="outline" className="gap-2 text-sm">
-              View All
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
-        </div>
-        {loading ? (
-          <div className="text-center py-16 text-muted-foreground">Loading cars...</div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {featuredCars.map((car) => (
-              <CarCard key={car.id} car={car} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Why Choose Us */}
-      <section className="bg-gray-50 py-12 sm:py-16">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-center text-gray-900 mb-8 sm:mb-12">
-            Why Choose Cars24?
-          </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {[
-              { icon: Search, title: "Thorough Inspection", desc: "300+ quality checks on every car" },
-              { icon: BadgeCheck, title: "Verified Listings", desc: "All documents verified" },
-              { icon: IndianRupee, title: "Best Price", desc: "Guaranteed best value" },
-              { icon: Shield, title: "Warranty", desc: "Up to 1 year warranty" },
-            ].map((f) => (
-              <div key={f.title} className="bg-white p-4 sm:p-6 rounded-2xl shadow-sm hover:shadow-md transition-shadow text-center">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-3 sm:mb-4">
-                  <f.icon className="h-6 w-6 sm:h-7 sm:w-7 text-blue-600" />
-                </div>
-                <h3 className="font-bold text-sm sm:text-lg mb-1 sm:mb-2">{f.title}</h3>
-                <p className="text-xs sm:text-sm text-muted-foreground">{f.desc}</p>
+    <main className="bg-white text-[#17191c]">
+      <section className="relative isolate min-h-[520px] overflow-hidden bg-[#111820]">
+        <img src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=2000&q=85" alt="Car on an open road" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#101820]/95 via-[#101820]/75 to-[#101820]/15" />
+        <div className="mx-auto flex min-h-[520px] max-w-[1240px] items-center px-5 py-16 sm:px-8">
+          <div className="w-full max-w-[680px]">
+            <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-white/80"><MapPin className="h-4 w-4 text-[#ff6b35]" /> Find a car near you</p>
+            <h1 className="max-w-xl text-4xl font-black leading-[1.06] tracking-tight text-white sm:text-6xl">Your next car is closer than you think.</h1>
+            <p className="mt-5 max-w-lg text-base leading-7 text-white/75 sm:text-lg">Explore pre-owned cars, compare the details, and find one that fits your everyday drive.</p>
+            <form onSubmit={search} className="mt-8 flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-2xl sm:flex-row">
+              <label className="flex items-center gap-2 border-b border-gray-200 px-3 sm:w-44 sm:border-b-0 sm:border-r">
+                <MapPin className="h-4 w-4 shrink-0 text-[#ff6b35]" />
+                <select aria-label="Choose a city" value={city} onChange={(e) => setCity(e.target.value)} className="w-full bg-transparent py-3 text-sm font-semibold outline-none">
+                  {cities.map((name) => <option key={name}>{name}</option>)}
+                </select>
+              </label>
+              <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
+                <Search className="h-5 w-5 shrink-0 text-gray-400" />
+                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search make or model" className="min-w-0 flex-1 py-3 text-sm outline-none placeholder:text-gray-400" />
               </div>
-            ))}
+              <button className="rounded-xl bg-[#ff6b35] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#e95625]">Explore cars</button>
+            </form>
+            <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-white/75">
+              <span className="mr-1">Popular:</span>
+              {["Swift", "Baleno", "Creta", "Punch"].map((model) => <button key={model} onClick={() => router.push(`/buy?q=${model}`)} className="rounded-full border border-white/30 px-3 py-1.5 transition hover:border-white hover:bg-white/10">{model}</button>)}
+            </div>
           </div>
+        </div>
+        <div className="absolute bottom-0 right-0 hidden w-[28%] max-w-[420px] border-l border-t border-white/20 bg-[#111820]/75 p-5 text-white backdrop-blur sm:block">
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-[#ff8b5d]">A better way to choose</p>
+          <p className="mt-2 text-sm leading-6 text-white/85">Browse listings, save your favourites, and compare cars side by side.</p>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="py-12 sm:py-16 bg-blue-600">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 text-center">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white mb-3 sm:mb-4">
-            Want to Sell Your Car?
-          </h2>
-          <p className="text-base sm:text-lg text-blue-100 mb-6 sm:mb-8">
-            Get the best price for your car with our instant valuation
-          </p>
-          <Link href="/sell">
-            <Button size="lg" className="bg-white text-blue-600 hover:bg-gray-100 text-base sm:text-lg px-8 sm:px-10">
-              Get Free Evaluation
-            </Button>
-          </Link>
+      <section className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16">
+        <div className="mb-7 flex items-end justify-between gap-4">
+          <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#e95625]">Start here</p><h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">What are you looking to do?</h2></div>
+          <Link href="/buy" className="hidden items-center gap-1 text-sm font-bold text-[#243b53] hover:text-[#e95625] sm:flex">Explore all <ArrowRight className="h-4 w-4" /></Link>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {paths.map(({ label, detail, href, icon: Icon }) => <Link key={href} href={href} className="group flex min-h-28 items-center gap-4 rounded-2xl border border-gray-200 p-5 transition hover:border-[#ff6b35] hover:shadow-lg"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#fff1eb] text-[#e95625]"><Icon className="h-5 w-5" /></span><span className="min-w-0 flex-1"><span className="block font-bold">{label}</span><span className="mt-1 block text-sm text-gray-500">{detail}</span></span><ChevronRight className="h-4 w-4 text-gray-400 transition group-hover:translate-x-1 group-hover:text-[#e95625]" /></Link>)}
         </div>
       </section>
-    </div>
+
+      <section className="border-y border-[#eee9e6] bg-[#fff8f4]">
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-7 px-5 py-9 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <div className="flex items-start gap-4"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#ff6b35] text-white"><Sparkles className="h-5 w-5" /></span><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#e95625]">A little help choosing</p><h2 className="mt-1 text-xl font-black">Find a car that fits your budget and preferences.</h2><p className="mt-1 text-sm text-gray-600">Set a budget, pick your fuel and transmission, then see matching listings.</p></div></div>
+          <Link href="/smart-match" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#172b3a] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#253f52]">Find my match <ArrowRight className="h-4 w-4" /></Link>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 sm:py-16">
+        <div className="mb-7 flex items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#e95625]">The latest arrivals</p><h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Cars to get you started</h2><p className="mt-2 text-sm text-gray-500">Explore available listings and see the details for each car.</p></div><Link href="/buy" className="flex items-center gap-1 text-sm font-bold text-[#243b53] hover:text-[#e95625]">All cars <ArrowRight className="h-4 w-4" /></Link></div>
+        {cars.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{cars.slice(0, 4).map((car) => <CarCard key={car.id} car={car} />)}</div> : <div className="rounded-2xl border border-dashed border-gray-300 px-5 py-10 text-center"><CircleCheck className="mx-auto h-7 w-7 text-gray-400" /><p className="mt-3 font-semibold">Browse all available cars</p><p className="mt-1 text-sm text-gray-500">Featured listings will appear here when available.</p><Link href="/buy" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-[#e95625]">Explore listings <ArrowRight className="h-4 w-4" /></Link></div>}
+      </section>
+      <section className="border-t border-gray-200 bg-[#f7f8f8]"><div className="mx-auto grid max-w-[1240px] gap-5 px-5 py-10 text-sm sm:grid-cols-3 sm:px-8">{[{ icon: ShieldCheck, title: "Make an informed choice", text: "Review the information available on every listing." }, { icon: CircleCheck, title: "Keep your shortlist close", text: "Save cars and return to them from your wishlist." }, { icon: BadgeIndianRupee, title: "Plan your purchase", text: "Estimate a loan payment before you decide." }].map(({ icon: Icon, title, text }) => <div key={title} className="flex gap-3"><Icon className="h-5 w-5 shrink-0 text-[#e95625]" /><div><p className="font-bold">{title}</p><p className="mt-1 text-gray-500">{text}</p></div></div>)}</div></section>
+    </main>
   );
 }
