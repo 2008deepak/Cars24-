@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { carsAPI, wishlistAPI } from "@/lib/api/client";
 import { useAuth } from "@/context/AuthContext";
+import { getCarImage } from "@/lib/cars/images";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -61,7 +62,32 @@ export default function CarDetailPage() {
     const id = typeof params.id === "string" ? params.id : Array.isArray(params.id) ? params.id[0] : "";
     if (!id) return;
     carsAPI.getById(id).then((res) => {
-      setCar(res.data);
+      const data = res.data || {};
+      const normalized: CarDetail = {
+        id: String(data.id ?? data.Id ?? id),
+        title: String(data.title ?? data.Title ?? "Car listing"),
+        brand: String(data.brand ?? data.Brand ?? ""),
+        model: String(data.model ?? data.Model ?? ""),
+        year: Number(data.year ?? data.Year) || 0,
+        price: Number(data.price ?? data.Price) || 0,
+        kmDriven: Number(data.kmDriven ?? data.KmDriven) || 0,
+        fuelType: String(data.fuelType ?? data.FuelType ?? ""),
+        transmission: String(data.transmission ?? data.Transmission ?? ""),
+        numberOfOwners: Number(data.numberOfOwners ?? data.NumberOfOwners) || 0,
+        registrationNumber: String(data.registrationNumber ?? data.RegistrationNumber ?? "Not provided"),
+        description: String(data.description ?? data.Description ?? ""),
+        imageUrl: String(data.imageUrl ?? data.ImageUrl ?? ""),
+        images: Array.isArray(data.images ?? data.Images) ? (data.images ?? data.Images) : [],
+        location: String(data.location ?? data.Location ?? ""),
+        isVerified: Boolean(data.isVerified ?? data.IsVerified),
+        sellerId: String(data.sellerId ?? data.SellerId ?? ""),
+        sellerName: String(data.sellerName ?? data.SellerName ?? "Cars24 seller"),
+        sellerPhone: String(data.sellerPhone ?? data.SellerPhone ?? ""),
+        sellerEmail: String(data.sellerEmail ?? data.SellerEmail ?? ""),
+        createdAt: String(data.createdAt ?? data.CreatedAt ?? ""),
+      };
+      normalized.imageUrl = getCarImage(normalized);
+      setCar(normalized);
       setLoading(false);
     }).catch(() => setLoading(false));
 
@@ -264,7 +290,7 @@ export default function CarDetailPage() {
                   </div>
                   <div className="flex-1">
                     <p className="font-bold text-cars24-text-dark">{car.sellerName}</p>
-                    <p className="text-xs text-cars24-text-muted">{car.location} • {car.sellerId.slice(-4)}</p>
+                    <p className="text-xs text-cars24-text-muted">{car.location}{car.sellerId ? ` • ${car.sellerId.slice(-4)}` : ""}</p>
                   </div>
                   <div className="flex gap-2">
                     <button className="p-2 rounded-full bg-cars24-light hover:bg-cars24-blue hover:text-white transition-colors text-cars24-text-dark">

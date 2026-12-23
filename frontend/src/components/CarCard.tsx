@@ -18,6 +18,7 @@ import { useLocation } from "@/hooks/useLocation";
 import { useAuth } from "@/context/AuthContext";
 import { calculateDynamicPrice } from "@/lib/pricing/rules";
 import { wishlistAPI } from "@/lib/api/client";
+import { getCarImage } from "@/lib/cars/images";
 
 interface CarCardProps {
   car: {
@@ -42,13 +43,15 @@ interface CarCardProps {
 export default function CarCard({ car }: CarCardProps) {
   const { location: userLocation } = useLocation();
   const { user } = useAuth();
+  const price = Number(car.price) || 0;
+  const imageUrl = getCarImage(car);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [toggling, setToggling] = useState(false);
 
   const dynamicPricing = useMemo(() => {
     const carType = `${car.brand} ${car.model} ${car.title}`;
     return calculateDynamicPrice(
-      car.price,
+      price,
       carType,
       car.fuelType || "",
       car.transmission || "",
@@ -97,7 +100,7 @@ export default function CarCard({ car }: CarCardProps) {
       >
         <div className="relative h-60 overflow-hidden">
           <img
-            src={car.imageUrl}
+            src={imageUrl}
             alt={car.title}
             className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
@@ -177,11 +180,11 @@ export default function CarCard({ car }: CarCardProps) {
           <div className="flex items-center justify-between">
             <div className="flex items-baseline gap-1">
               <span className="text-2xl font-extrabold text-cars24-blue">
-                ₹{car.price.toLocaleString("en-IN")}
+              ₹{price.toLocaleString("en-IN")}
               </span>
               {showPriceBadge && (
                 <span className="text-xs text-muted-foreground line-through ml-1">
-                  ₹{car.price.toLocaleString("en-IN")}
+                  ₹{price.toLocaleString("en-IN")}
                 </span>
               )}
             </div>
