@@ -49,7 +49,7 @@ function getTransactionIcon(description: string) {
 }
 
 export default function WalletPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [wallet, setWallet] = useState<WalletData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -60,18 +60,31 @@ export default function WalletPage() {
   const [success, setSuccess] = useState("");
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
       router.push("/login");
       return;
     }
     fetchWallet();
-  }, [user, router]);
+  }, [authLoading, user, router]);
 
   const fetchWallet = async () => {
     setLoading(true);
     try {
       const res = await walletAPI.getWallet();
-      setWallet(res.data);
+      const data = res.data || {};
+      setWallet({
+        balance: Number(data.balance ?? data.Balance) || 0,
+        totalEarned: Number(data.totalEarned ?? data.TotalEarned) || 0,
+        totalRedeemed: Number(data.totalRedeemed ?? data.TotalRedeemed) || 0,
+        transactions: (data.transactions ?? data.Transactions ?? []).map((tx: any) => ({
+          id: String(tx.id ?? tx.Id ?? `${tx.createdAt ?? tx.CreatedAt}-${tx.amount ?? tx.Amount}`),
+          amount: Number(tx.amount ?? tx.Amount) || 0,
+          type: String(tx.type ?? tx.Type ?? ""),
+          description: String(tx.description ?? tx.Description ?? "Wallet transaction"),
+          createdAt: String(tx.createdAt ?? tx.CreatedAt ?? new Date().toISOString()),
+        })),
+      });
     } catch (err: any) {
       setError(err.response?.data?.message || "Failed to load wallet");
     } finally {
