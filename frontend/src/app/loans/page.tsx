@@ -44,7 +44,10 @@ export default function LoansPage() {
     const tenure = parseInt(loanTenure);
     const rate = parseFloat(interestRate);
 
-    if (!cp || cp <= 0 || !tenure || tenure <= 0 || !rate || rate <= 0) return;
+    if (!cp || cp <= 0 || tenure <= 0 || rate <= 0 || dp < 0 || dp >= cp) {
+      setError("Enter a valid car price, down payment below the price, tenure, and interest rate.");
+      return;
+    }
 
     setCalculating(true);
     setError(null);
@@ -57,10 +60,10 @@ export default function LoansPage() {
         interestRate: rate,
       });
       const data = res.data;
-      setEmi(data.Emi);
-      setTotalAmount(data.TotalAmount);
-      setTotalInterest(data.TotalInterest);
-      setPrincipal(data.Principal);
+      setEmi(Number(data.emi ?? data.Emi));
+      setTotalAmount(Number(data.totalAmount ?? data.TotalAmount));
+      setTotalInterest(Number(data.totalInterest ?? data.TotalInterest));
+      setPrincipal(Number(data.principal ?? data.Principal));
     } catch (err: any) {
       setError(err.response?.data?.message || "Failed to calculate EMI. Please try again.");
     } finally {

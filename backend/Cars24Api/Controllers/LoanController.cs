@@ -18,6 +18,7 @@ public class LoanController : ControllerBase
         _loanService = loanService;
     }
 
+    [AllowAnonymous]
     [HttpPost("calculate")]
     public async Task<ActionResult<LoanResponse>> Calculate([FromBody] LoanRequest request)
     {
