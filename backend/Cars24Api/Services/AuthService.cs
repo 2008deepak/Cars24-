@@ -22,6 +22,11 @@ public class AuthService
 
     public async Task<AuthResponse> Register(RegisterRequest request)
     {
+        request.ReferralCode = request.ReferralCode?.Trim().ToUpperInvariant();
+        if (!string.IsNullOrEmpty(request.ReferralCode) && _referralService != null &&
+            !await _referralService.IsReferralCodeAvailable(request.ReferralCode))
+            throw new Exception("Referral code is invalid or has reached its use limit");
+
         if (_context.IsMongoAvailable)
         {
             var existing = await _context.Users.Find(u => u.Email == request.Email).FirstOrDefaultAsync();
@@ -53,14 +58,9 @@ public class AuthService
         // Apply referral code if provided
         if (!string.IsNullOrEmpty(request.ReferralCode) && _referralService != null)
         {
-            try
-            {
-                await _referralService.ApplyReferralCode(user.Id, request.ReferralCode);
-            }
-            catch
-            {
-                // Don't fail registration if referral fails
-            }
+            var referralResult = await _referralService.ApplyReferralCode(user.Id, request.ReferralCode);
+            if (!referralResult.Success)
+                throw new Exception(referralResult.Message);
         }
 
         return new AuthResponse

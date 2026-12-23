@@ -71,8 +71,21 @@ public class ReferralService
         };
     }
 
+    public async Task<bool> IsReferralCodeAvailable(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return true;
+        code = code.Trim().ToUpperInvariant();
+        ReferralCode? referralCode;
+        if (_context.IsMongoAvailable)
+            referralCode = await _context.ReferralCodes.Find(c => c.Code == code && c.IsActive).FirstOrDefaultAsync();
+        else
+            referralCode = _context.InMemoryReferralCodes.FirstOrDefault(c => c.Code == code && c.IsActive);
+        return referralCode != null && referralCode.UsageCount < ReferralConfig.MaxReferralUses;
+    }
+
     public async Task<ApplyReferralResponse> ApplyReferralCode(string referredUserId, string code)
     {
+        code = code?.Trim().ToUpperInvariant() ?? string.Empty;
         if (string.IsNullOrEmpty(code))
             return new ApplyReferralResponse { Success = false, Message = "Referral code is required" };
 

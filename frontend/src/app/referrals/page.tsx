@@ -100,7 +100,7 @@ export default function ReferralsPage() {
       const shareData = {
         title: "Join Cars24",
         text: `Use my referral code ${stats.currentCode.code} to get ${250} bonus points on Cars24!`,
-        url: stats.currentCode.shareUrl,
+        url: `${window.location.origin}/register?ref=${encodeURIComponent(stats.currentCode.code)}`,
       };
       if (navigator.share) {
         navigator.share(shareData).catch(() => {});
