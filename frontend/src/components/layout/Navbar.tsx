@@ -21,6 +21,7 @@ import {
   IndianRupee,
   Sparkles,
   FileSearch,
+  Wrench,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -51,6 +52,7 @@ export default function Navbar() {
     { href: "/loans", label: "Car Loans", icon: IndianRupee },
     { href: "/challan", label: "Challan", icon: FileSearch },
     { href: "/car-check", label: "Car Check", icon: Car },
+    { href: "/maintenance", label: "Maintenance", icon: Wrench },
     { href: "/smart-match", label: "Find my match", icon: Sparkles },
   ];
 

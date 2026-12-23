@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 
 export default function DashboardPage() {
-  const { user, logout } = useAuth();
+  const { user, loading: authLoading, logout } = useAuth();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("overview");
   const [wallet, setWallet] = useState<any>(null);
@@ -34,16 +34,19 @@ export default function DashboardPage() {
   const [wishlistCars, setWishlistCars] = useState<any>([]);
   const [myListings, setMyListings] = useState<any>([]);
   const [loading, setLoading] = useState(true);
+  const [listingsError, setListingsError] = useState("");
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
       router.push("/login");
       return;
     }
     loadData();
-  }, [user, router]);
+  }, [authLoading, user, router]);
 
   const loadData = async () => {
+    setLoading(true);
     try {
       const [wRes, rRes, aRes, wlRes, mRes] = await Promise.allSettled([
         walletAPI.getWallet(),
@@ -57,7 +60,13 @@ export default function DashboardPage() {
       if (rRes.status === "fulfilled") setReferralStats(rRes.value.data);
       if (aRes.status === "fulfilled") setAppointments(aRes.value.data || []);
       if (wlRes.status === "fulfilled") setWishlistCars(wlRes.value.data || []);
-      if (mRes.status === "fulfilled") setMyListings(mRes.value.data || []);
+      if (mRes.status === "fulfilled") {
+        const data = mRes.value.data;
+        setMyListings(Array.isArray(data) ? data : data?.cars ?? data?.Cars ?? []);
+        setListingsError("");
+      } else {
+        setListingsError("Couldn't load your listings. Please refresh and try again.");
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -68,6 +77,17 @@ export default function DashboardPage() {
   const handleLogout = () => {
     logout();
     router.push("/");
+  };
+
+  const refreshListings = async () => {
+    setListingsError("");
+    try {
+      const res = await carsAPI.getMyListings();
+      const data = res.data;
+      setMyListings(Array.isArray(data) ? data : data?.cars ?? data?.Cars ?? []);
+    } catch {
+      setListingsError("Couldn't load your listings. Please refresh and try again.");
+    }
   };
 
   const tabs = [
@@ -440,28 +460,30 @@ export default function DashboardPage() {
   const renderListings = () => (
     <div className="space-y-6">
       <h2 className="text-xl font-black text-cars24-text-dark">My Listings</h2>
-      {myListings.length ? (
+      {listingsError ? (
+        <Card className="border-cars24-border"><CardContent className="p-5 text-sm text-red-600">{listingsError}</CardContent></Card>
+      ) : myListings.length ? (
         <div className="space-y-4">
           {myListings.map((car: any) => (
-            <Card key={car.Id} className="border-cars24-border hover:shadow-cars24 transition-all">
+            <Card key={car.id ?? car.Id} className="border-cars24-border hover:shadow-cars24 transition-all">
               <CardContent className="p-5">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <img
-                      src={car.ImageUrl}
-                      alt={car.Title}
+                      src={car.imageUrl ?? car.ImageUrl ?? ""}
+                      alt={car.title ?? car.Title ?? "Listed car"}
                       className="w-20 h-20 object-cover rounded-xl"
                     />
                     <div>
-                      <p className="font-bold text-cars24-text-dark">{car.Title}</p>
+                      <p className="font-bold text-cars24-text-dark">{car.title ?? car.Title}</p>
                       <p className="text-xs text-cars24-text-muted">
-                        {car.Location} • Listed {new Date(car.CreatedAt).toLocaleDateString("en-IN")}
+                        {car.location ?? car.Location} • Listed {new Date(car.createdAt ?? car.CreatedAt ?? Date.now()).toLocaleDateString("en-IN")}
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="font-black text-cars24-blue">
-                      ₹{car.Price.toLocaleString("en-IN")}
+                      ₹{(Number(car.price ?? car.Price) || 0).toLocaleString("en-IN")}
                     </p>
                     <Badge
                       variant="outline"
@@ -594,7 +616,10 @@ export default function DashboardPage() {
           {tabs.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+            onClick={() => {
+              setActiveTab(tab.id);
+              if (tab.id === "listings") void refreshListings();
+            }}
               className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-all ${
                 activeTab === tab.id
                   ? "border-cars24-blue text-cars24-blue bg-blue-50/50"
